@@ -1,0 +1,1652 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Curriculum &amp; Syllabus Generator</title>
+<!-- Mammoth.js loads on demand only when a .docx template is uploaded -->
+
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #f4f6fa;
+  color: #1a1a1a;
+  margin: 0;
+  padding: 24px;
+  line-height: 1.5;
+}
+.container { max-width: 1100px; margin: 0 auto; }
+header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 18px; flex-wrap: wrap; gap: 10px; }
+h1 { font-size: 24px; margin: 0; color: #0a2540; }
+.sub { color: #6b7280; font-size: 13px; margin-top: 2px; }
+
+.card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.card h2 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  color: #0a2540;
+  border-bottom: 1px solid #eef0f3;
+  padding-bottom: 8px;
+}
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 14px; }
+.grid .full { grid-column: 1 / -1; }
+.grid .half { grid-column: span 2; }
+
+label {
+  display: block; font-size: 12px; font-weight: 600;
+  color: #374151; margin-bottom: 4px;
+}
+input, select, textarea {
+  width: 100%; padding: 8px 10px; font-size: 13px;
+  border: 1px solid #d1d5db; border-radius: 6px;
+  background: #fff; color: #1a1a1a; font-family: inherit;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none; border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+}
+textarea { min-height: 60px; resize: vertical; }
+select:has(option[value=""]:checked) { color: #9ca3af; }
+select option { color: #1a1a1a; }
+select option[value=""] { color: #9ca3af; }
+
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0; align-items: center; }
+button {
+  padding: 9px 16px; font-size: 13px; font-weight: 600;
+  border-radius: 7px; border: 1px solid transparent;
+  cursor: pointer; font-family: inherit;
+}
+.btn-primary { background: #0a2540; color: #fff; }
+.btn-primary:hover { background: #133560; }
+.btn-primary:disabled { background: #9ca3af; cursor: not-allowed; }
+.btn-secondary { background: #fff; color: #0a2540; border-color: #d1d5db; }
+.btn-secondary:hover { background: #f3f4f6; }
+.btn-secondary:disabled { color: #9ca3af; cursor: not-allowed; }
+.btn-link { background: none; border: none; color: #2563eb; cursor: pointer; font-size: 12px; padding: 0; }
+.btn-link:hover { text-decoration: underline; }
+
+#status { font-size: 12px; color: #6b7280; }
+
+#preview {
+  background: #fff; border: 1px solid #e5e7eb; border-radius: 10px;
+  padding: 28px 36px; font-family: "Times New Roman", Times, serif;
+  font-size: 12pt; color: #1a1a1a; min-height: 200px;
+}
+#preview h1, #preview h2, #preview h3 {
+  font-family: "Times New Roman", Times, serif; color: #0a2540;
+}
+#preview h1 { text-align: center; font-size: 16pt; margin: 0 0 4px; }
+#preview h2 { font-size: 13pt; margin: 16px 0 6px; border-bottom: 1px solid #e5e7eb; padding-bottom: 3px; }
+#preview h3 { font-size: 12pt; margin: 12px 0 4px; }
+#preview p { margin: 6px 0; }
+#preview table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; font-size: 11pt; }
+#preview th, #preview td { border: 1px solid #000; padding: 6px 8px; vertical-align: top; text-align: left; }
+#preview th { background: #e8eef7; font-weight: bold; }
+#preview td.center, #preview th.center { text-align: center; }
+.placeholder { color: #9ca3af; text-align: center; font-style: italic; padding: 50px 0; }
+#preview[contenteditable="true"] { outline: none; }
+#preview[contenteditable="true"]:focus-within { box-shadow: 0 0 0 3px rgba(37,99,235,0.08); }
+
+/* Page break — visible separator in editor, real break in print */
+.page-break {
+  position: relative;
+  height: 0;
+  border-top: 2px dashed #94a3b8;
+  margin: 22px 0;
+  page-break-after: always;
+  break-after: page;
+}
+.page-break::before {
+  content: "— Page Break —";
+  position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+  background: #fff; padding: 0 10px;
+  font-family: -apple-system, sans-serif; font-size: 10px;
+  color: #94a3b8; font-style: italic; letter-spacing: 0.5px;
+  user-select: none;
+}
+.page-break-handle {
+  position: absolute; top: -10px; right: 12px;
+  background: #fee2e2; color: #991b1b;
+  font-family: -apple-system, sans-serif; font-size: 10px;
+  padding: 2px 6px; border-radius: 4px; cursor: pointer;
+  user-select: none; border: 1px solid #fecaca;
+}
+.page-break-handle:hover { background: #fecaca; }
+
+/* Editing toolbar */
+#editToolbar {
+  display: none; gap: 6px; align-items: center;
+  background: #fff; border: 1px solid #e5e7eb; border-radius: 10px;
+  padding: 8px 12px; margin-bottom: 10px; flex-wrap: wrap;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+#editToolbar.visible { display: flex; }
+.tb-btn {
+  min-width: 32px; height: 30px; padding: 0 10px;
+  background: #fff; border: 1px solid #d1d5db; border-radius: 6px;
+  font-size: 13px; cursor: pointer; color: #0a2540;
+}
+.tb-btn:hover { background: #f3f4f6; }
+.tb-btn.active { background: #0a2540; color: #fff; border-color: #0a2540; }
+.tb-sep { width: 1px; height: 20px; background: #e5e7eb; margin: 0 4px; }
+.tb-hint { margin-left: auto; font-size: 12px; color: #6b7280; }
+
+/* Custom fields builder */
+.topics-section { margin-top: 4px; }
+.topics-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 8px;
+}
+.topics-header label { margin: 0; font-size: 13px; }
+.custom-field-row {
+  display: grid; grid-template-columns: minmax(150px, 1fr) 2fr 32px;
+  gap: 8px; align-items: center; margin-bottom: 8px;
+}
+
+/* L-T-P-C validation message */
+.validation-msg {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  margin-top: 4px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  line-height: 1.4;
+}
+.validation-msg.ok { background: #d1fae5; color: #065f46; }
+.validation-msg.warn { background: #fef3c7; color: #92400e; }
+.validation-msg:empty { display: none; }
+.icon-btn {
+  width: 30px; height: 30px; padding: 0;
+  background: #fff; border: 1px solid #d1d5db; border-radius: 6px;
+  font-size: 16px; cursor: pointer; color: #6b7280;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.icon-btn:hover { background: #f3f4f6; color: #0a2540; }
+.icon-btn.danger:hover { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+.add-btn {
+  background: #fff; border: 1px dashed #9ca3af; color: #0a2540;
+  padding: 6px 14px; border-radius: 6px; font-size: 12px;
+  font-weight: 600; cursor: pointer;
+}
+.add-btn:hover { background: #f3f4f6; border-color: #0a2540; }
+.add-btn-small { font-size: 11px; padding: 4px 10px; }
+.error { background: #fee2e2; color: #991b1b; padding: 10px 14px; border-radius: 6px; font-size: 13px; margin: 10px 0; }
+.info { background: #eff6ff; color: #1e3a8a; padding: 10px 14px; border-radius: 6px; font-size: 12px; margin: 10px 0; }
+.spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid #d1d5db; border-top-color: #0a2540; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; margin-right: 6px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.5); display: none; align-items: center; justify-content: center; z-index: 100; }
+.modal-backdrop.open { display: flex; }
+.modal { background: #fff; border-radius: 12px; padding: 22px 26px; width: 560px; max-width: 92vw; max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); }
+.modal h3 { margin: 0 0 12px; color: #0a2540; font-size: 17px; }
+.modal .form-row { margin-bottom: 12px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.tag { display: inline-block; background: #e8eef7; color: #0a2540; font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 600; margin-left: 8px; }
+.tag.warn { background: #fef3c7; color: #92400e; }
+.tag.ok { background: #d1fae5; color: #065f46; }
+
+@media (max-width: 760px) {
+  .grid { grid-template-columns: 1fr; }
+  .grid .half, .grid .full { grid-column: 1; }
+  body { padding: 14px; }
+  #preview { padding: 18px; }
+}
+@media print {
+  body { background: #fff; padding: 0; }
+  .no-print, header, .actions { display: none !important; }
+  #preview { border: none; padding: 0; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div>
+      <h1>Curriculum &amp; Syllabus Generator
+        <span id="keyStatusTag" class="tag warn">API key required</span>
+      </h1>
+      <div class="sub">Fill in course details, generate AI syllabus, download as Word or PDF.</div>
+    </div>
+    <button class="btn-secondary no-print" onclick="openSettings()">Settings</button>
+  </header>
+
+  <div class="card no-print">
+    <h2>Institution &amp; Program</h2>
+    <div class="grid">
+      <div class="half">
+        <label>College / University Name</label>
+        <input id="college" placeholder="e.g. AMET University (Deemed to be University)" />
+      </div>
+      <div>
+        <label>Regulation Year</label>
+        <input id="regulation" placeholder="e.g. 2025-2026" />
+      </div>
+      <div class="half">
+        <label>Program Name</label>
+        <input id="program" placeholder="e.g. B.Tech Artificial Intelligence and Data Science" />
+      </div>
+      <div>
+        <label>Department</label>
+        <input id="department" placeholder="e.g. Artificial Intelligence and Data Science" />
+      </div>
+    </div>
+  </div>
+
+  <div class="card no-print">
+    <h2>Course Details</h2>
+    <div class="grid">
+      <div>
+        <label>Course Code</label>
+        <input id="courseCode" placeholder="e.g. AID301" />
+      </div>
+      <div class="half">
+        <label>Course Name</label>
+        <input id="courseName" placeholder="e.g. Machine Learning" />
+      </div>
+
+      <div>
+        <label>Year</label>
+        <select id="year">
+          <option value="" disabled selected>Select year</option>
+          <option>I</option><option>II</option><option>III</option><option>IV</option>
+        </select>
+      </div>
+      <div>
+        <label>Semester</label>
+        <select id="semester">
+          <option value="" disabled selected>Select semester</option>
+          <option>I</option><option>II</option><option>III</option><option>IV</option>
+          <option>V</option><option>VI</option><option>VII</option><option>VIII</option>
+        </select>
+      </div>
+      <div>
+        <label>Contact Hours (per week)</label>
+        <input id="contactHours" placeholder="auto from L-T-P-C" oninput="validateLTPC()" />
+      </div>
+
+      <div>
+        <label>Course Category</label>
+        <select id="category">
+          <option value="" disabled selected>Select category</option>
+          <option>Basic Sciences (BS)</option>
+          <option>Engineering Sciences (ES)</option>
+          <option>Professional Core (PC)</option>
+          <option>Professional Elective (PE)</option>
+          <option>Open Elective (OE)</option>
+          <option>Humanities &amp; Social Sciences (HS)</option>
+          <option>Mandatory Course (MC)</option>
+          <option>Project / Internship</option>
+          <option>General</option>
+        </select>
+      </div>
+      <div>
+        <label>Course Type</label>
+        <select id="type" oninput="validateLTPC()">
+          <option value="" disabled selected>Select type</option>
+          <option>Theory</option>
+          <option>Practical</option>
+          <option>Theory + Practical</option>
+        </select>
+      </div>
+      <div>
+        <label>L-T-P-C</label>
+        <input id="ltpc" placeholder="e.g. 3-0-2-4" oninput="validateLTPC()" />
+      </div>
+
+      <div class="full" id="ltpcValidation"></div>
+
+      <div class="full">
+        <label>Pre-requisite Course(s)</label>
+        <input id="prereq" placeholder="e.g. Probability and Statistics; Python Programming" />
+      </div>
+
+      <div class="full">
+        <label>Additional Instructions for AI <span style="color:#9ca3af;font-weight:400;">(optional)</span></label>
+        <textarea id="instructions" rows="3" placeholder="e.g. Focus on Python implementation, include real-world case studies from healthcare domain, emphasize ethical considerations, use NPTEL textbooks where possible, keep topics suitable for first-time learners, include 2 mini-projects per unit, etc."></textarea>
+      </div>
+
+      <div class="full topics-section">
+        <div class="topics-header">
+          <label>Custom Fields <span style="color:#9ca3af;font-weight:400;">(optional — add any extra course details not covered above)</span></label>
+          <button type="button" class="add-btn" onclick="addCustomField()">+ Add Custom Field</button>
+        </div>
+        <div id="customFieldsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card no-print">
+    <h2>Template <span style="font-weight:400;font-size:12px;color:#6b7280;">(optional — AI will follow your exact format)</span></h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+      <input type="file" id="templateFile" accept=".txt,.md,.html,.htm,.docx" onchange="onTemplateFile(this)" style="display:none;" />
+      <button type="button" class="btn-secondary" onclick="document.getElementById('templateFile').click()">Upload Template (.docx, .txt, .md, .html)</button>
+      <button type="button" class="btn-secondary" onclick="clearTemplate()" id="clearTemplateBtn" disabled>Clear Template</button>
+      <span id="templateStatus" class="tag" style="margin:0;">No template loaded</span>
+    </div>
+    <label>Or paste template content directly</label>
+    <textarea id="templateText" rows="5" placeholder="Paste your syllabus template here. The AI will replicate its sections, headings, table structures, and formatting exactly. Use placeholders like {{COURSE_NAME}}, {{CO1}}, {{UNIT 1}} if you want to indicate where AI should fill content — or just paste a sample syllabus."></textarea>
+    <div style="font-size:11px;color:#6b7280;margin-top:6px;">
+      <strong>Tip:</strong> Upload a sample syllabus (your university's standard format) or paste plain HTML/text. When a template is provided, the AI generates output that mirrors its layout instead of the built-in format.
+    </div>
+  </div>
+
+  <div class="actions no-print">
+    <button class="btn-primary" id="generateBtn" onclick="generate()">Generate Syllabus</button>
+    <button class="btn-secondary" id="downloadDocBtn" onclick="downloadWord()" disabled>Download Word</button>
+    <button class="btn-secondary" id="downloadPdfBtn" onclick="downloadPDF()" disabled>Download PDF</button>
+    <span id="status"></span>
+  </div>
+
+  <div id="errorBox" class="no-print"></div>
+
+  <div id="editToolbar" class="no-print">
+    <button class="tb-btn" onclick="execCmd('bold')" title="Bold"><b>B</b></button>
+    <button class="tb-btn" onclick="execCmd('italic')" title="Italic"><i>I</i></button>
+    <button class="tb-btn" onclick="execCmd('underline')" title="Underline"><u>U</u></button>
+    <span class="tb-sep"></span>
+    <button class="tb-btn" onclick="execCmd('insertUnorderedList')" title="Bullet list">• List</button>
+    <button class="tb-btn" onclick="execCmd('insertOrderedList')" title="Numbered list">1. List</button>
+    <span class="tb-sep"></span>
+    <button class="tb-btn" onclick="insertPageBreakAtCursor()" title="Insert a page break at cursor">⤓ Page Break</button>
+    <button class="tb-btn" onclick="addPageBreaksBetweenSections()" title="Insert page break before each major section">↕ Auto Sections</button>
+    <button class="tb-btn" onclick="removeAllPageBreaks()" title="Remove all page breaks">✕ Clear Breaks</button>
+    <span class="tb-hint">Click any text in the preview to edit it directly.</span>
+  </div>
+
+  <div id="preview">
+    <div class="placeholder">Fill in the course details above and click "Generate Syllabus".<br/>
+    First time? Click <strong>Settings</strong> (top-right) to choose a provider and add your API key.</div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <h3>AI Provider Settings</h3>
+
+    <div class="form-row">
+      <label>Provider</label>
+      <select id="providerInput" onchange="onProviderChange()">
+        <option value="anthropic">Anthropic (Claude)</option>
+        <option value="openai">OpenAI (GPT)</option>
+        <option value="google">Google (Gemini)</option>
+        <option value="openrouter">OpenRouter (100+ models)</option>
+        <option value="custom">Custom OpenAI-compatible</option>
+      </select>
+    </div>
+
+    <div class="form-row" id="baseUrlRow" style="display:none;">
+      <label>Base URL</label>
+      <input type="text" id="baseUrlInput" placeholder="https://api.example.com/v1" autocomplete="off" />
+      <div style="font-size:11px;color:#6b7280;margin-top:4px;">
+        Any OpenAI-compatible endpoint (Mistral, Together, Groq, DeepSeek, Perplexity, local Ollama, etc.).
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label><span id="apiKeyLabel">API Key</span></label>
+      <input type="password" id="apiKeyInput" placeholder="..." autocomplete="off" />
+      <div style="font-size:11px;color:#6b7280;margin-top:4px;" id="apiKeyHelp">
+        Stored in your browser only.
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label>Model</label>
+      <select id="modelInput" onchange="onModelChange()"></select>
+    </div>
+
+    <div class="form-row" id="customModelRow" style="display:none;">
+      <label>Custom Model ID</label>
+      <input type="text" id="customModelInput" placeholder="provider/model-name" autocomplete="off" />
+      <div style="font-size:11px;color:#6b7280;margin-top:4px;">
+        Exact model identifier as listed by the provider.
+      </div>
+    </div>
+
+    <div class="info">
+      <strong>Security note:</strong> Your API key is stored in this browser's localStorage and sent directly to the provider's API.
+      Don't share this file with the key saved. For team or production use, host it with a server-side key.
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-link" onclick="clearKey()">Clear saved settings</button>
+      <button class="btn-secondary" onclick="closeSettings()">Cancel</button>
+      <button class="btn-primary" onclick="saveSettings()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+//// ---------- Provider catalog ----------
+const PROVIDERS = {
+  anthropic: {
+    label: 'Anthropic (Claude)',
+    keyHint: 'sk-ant-...',
+    keyHelp: 'Get a key at console.anthropic.com',
+    keyLabel: 'Anthropic API Key',
+    models: [
+      { id: 'claude-opus-4-6',           name: 'Claude Opus 4.6 — most capable' },
+      { id: 'claude-sonnet-4-6',         name: 'Claude Sonnet 4.6 — recommended' },
+      { id: 'claude-haiku-4-5-20251001', name: 'Claude Haiku 4.5 — fast & cheap' },
+      { id: 'claude-3-7-sonnet-latest',  name: 'Claude 3.7 Sonnet' },
+      { id: 'claude-3-5-sonnet-latest',  name: 'Claude 3.5 Sonnet' },
+      { id: 'claude-3-5-haiku-latest',   name: 'Claude 3.5 Haiku' },
+      { id: 'claude-3-opus-latest',      name: 'Claude 3 Opus' },
+      { id: '__custom__',                name: 'Custom model ID…' },
+    ],
+    defaultModel: 'claude-sonnet-4-6',
+  },
+  openai: {
+    label: 'OpenAI (GPT)',
+    keyHint: 'sk-...',
+    keyHelp: 'Get a key at platform.openai.com/api-keys',
+    keyLabel: 'OpenAI API Key',
+    models: [
+      { id: 'gpt-5',          name: 'GPT-5 — flagship' },
+      { id: 'gpt-5-mini',     name: 'GPT-5 mini' },
+      { id: 'gpt-4.1',        name: 'GPT-4.1' },
+      { id: 'gpt-4.1-mini',   name: 'GPT-4.1 mini' },
+      { id: 'gpt-4o',         name: 'GPT-4o' },
+      { id: 'gpt-4o-mini',    name: 'GPT-4o mini' },
+      { id: 'o3',             name: 'o3 — reasoning' },
+      { id: 'o3-mini',        name: 'o3-mini — reasoning' },
+      { id: 'o4-mini',        name: 'o4-mini — reasoning' },
+      { id: 'gpt-4-turbo',    name: 'GPT-4 Turbo' },
+      { id: 'gpt-3.5-turbo',  name: 'GPT-3.5 Turbo' },
+      { id: '__custom__',     name: 'Custom model ID…' },
+    ],
+    defaultModel: 'gpt-4o',
+  },
+  google: {
+    label: 'Google (Gemini)',
+    keyHint: 'AIza...',
+    keyHelp: 'Get a key at aistudio.google.com/app/apikey',
+    keyLabel: 'Google AI Studio API Key',
+    models: [
+      { id: 'gemini-2.5-pro',        name: 'Gemini 2.5 Pro' },
+      { id: 'gemini-2.5-flash',      name: 'Gemini 2.5 Flash — recommended' },
+      { id: 'gemini-2.5-flash-lite', name: 'Gemini 2.5 Flash-Lite' },
+      { id: 'gemini-2.0-flash',      name: 'Gemini 2.0 Flash' },
+      { id: 'gemini-2.0-flash-lite', name: 'Gemini 2.0 Flash-Lite' },
+      { id: 'gemini-1.5-pro',        name: 'Gemini 1.5 Pro' },
+      { id: 'gemini-1.5-flash',      name: 'Gemini 1.5 Flash' },
+      { id: 'gemini-1.5-flash-8b',   name: 'Gemini 1.5 Flash-8B' },
+      { id: '__custom__',            name: 'Custom model ID…' },
+    ],
+    defaultModel: 'gemini-2.5-flash',
+  },
+  openrouter: {
+    label: 'OpenRouter',
+    keyHint: 'sk-or-...',
+    keyHelp: 'Get a key at openrouter.ai/keys — access 100+ models from one key',
+    keyLabel: 'OpenRouter API Key',
+    models: [
+      { id: 'anthropic/claude-opus-4.1',         name: 'Claude Opus 4.1 (Anthropic)' },
+      { id: 'anthropic/claude-sonnet-4.5',       name: 'Claude Sonnet 4.5 (Anthropic)' },
+      { id: 'anthropic/claude-3.7-sonnet',       name: 'Claude 3.7 Sonnet (Anthropic)' },
+      { id: 'openai/gpt-5',                      name: 'GPT-5 (OpenAI)' },
+      { id: 'openai/gpt-4.1',                    name: 'GPT-4.1 (OpenAI)' },
+      { id: 'openai/gpt-4o',                     name: 'GPT-4o (OpenAI)' },
+      { id: 'openai/o3',                         name: 'o3 (OpenAI)' },
+      { id: 'google/gemini-2.5-pro',             name: 'Gemini 2.5 Pro (Google)' },
+      { id: 'google/gemini-2.5-flash',           name: 'Gemini 2.5 Flash (Google)' },
+      { id: 'deepseek/deepseek-chat-v3',         name: 'DeepSeek V3' },
+      { id: 'deepseek/deepseek-r1',              name: 'DeepSeek R1 — reasoning' },
+      { id: 'meta-llama/llama-3.3-70b-instruct', name: 'Llama 3.3 70B (Meta)' },
+      { id: 'meta-llama/llama-3.1-405b-instruct',name: 'Llama 3.1 405B (Meta)' },
+      { id: 'mistralai/mistral-large',           name: 'Mistral Large' },
+      { id: 'mistralai/mixtral-8x22b-instruct',  name: 'Mixtral 8x22B' },
+      { id: 'qwen/qwen-2.5-72b-instruct',        name: 'Qwen 2.5 72B (Alibaba)' },
+      { id: 'x-ai/grok-2',                       name: 'Grok 2 (xAI)' },
+      { id: 'cohere/command-r-plus',             name: 'Command R+ (Cohere)' },
+      { id: '__custom__',                        name: 'Custom model ID…' },
+    ],
+    defaultModel: 'anthropic/claude-sonnet-4.5',
+  },
+  custom: {
+    label: 'Custom OpenAI-compatible',
+    keyHint: '...',
+    keyHelp: 'Whatever auth key your endpoint expects (sent as Bearer).',
+    keyLabel: 'API Key',
+    models: [
+      { id: '__custom__', name: 'Custom model ID (enter below)' },
+    ],
+    defaultModel: '__custom__',
+  },
+};
+
+//// ---------- Settings ----------
+const LS_KEY = 'curriculum_gen_settings_v2';
+
+function loadSettings() {
+  try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}'); }
+  catch (e) { return {}; }
+}
+
+function rebuildModelDropdown(providerId, selected) {
+  const sel = document.getElementById('modelInput');
+  const p = PROVIDERS[providerId];
+  sel.innerHTML = '';
+  p.models.forEach(m => {
+    const o = document.createElement('option');
+    o.value = m.id;
+    o.textContent = m.name;
+    sel.appendChild(o);
+  });
+  sel.value = selected || p.defaultModel;
+  onModelChange();
+}
+
+function onProviderChange() {
+  const pid = document.getElementById('providerInput').value;
+  const p = PROVIDERS[pid];
+  document.getElementById('apiKeyInput').placeholder = p.keyHint;
+  document.getElementById('apiKeyHelp').textContent = p.keyHelp;
+  document.getElementById('apiKeyLabel').textContent = p.keyLabel;
+  document.getElementById('baseUrlRow').style.display = (pid === 'custom') ? 'block' : 'none';
+  rebuildModelDropdown(pid, null);
+}
+
+function onModelChange() {
+  const isCustom = document.getElementById('modelInput').value === '__custom__';
+  document.getElementById('customModelRow').style.display = isCustom ? 'block' : 'none';
+}
+
+function saveSettings() {
+  const provider = document.getElementById('providerInput').value;
+  const apiKey = document.getElementById('apiKeyInput').value.trim();
+  const modelChoice = document.getElementById('modelInput').value;
+  const customModel = document.getElementById('customModelInput').value.trim();
+  const baseUrl = document.getElementById('baseUrlInput').value.trim();
+  const model = modelChoice === '__custom__' ? customModel : modelChoice;
+
+  if (!apiKey) { alert('Please enter an API key.'); return; }
+  if (modelChoice === '__custom__' && !customModel) { alert('Please enter a custom model ID.'); return; }
+  if (provider === 'custom' && !baseUrl) { alert('Please enter a Base URL.'); return; }
+
+  localStorage.setItem(LS_KEY, JSON.stringify({
+    provider, apiKey, model, modelChoice, customModel, baseUrl,
+  }));
+  updateKeyTag();
+  closeSettings();
+}
+
+function clearKey() {
+  localStorage.removeItem(LS_KEY);
+  document.getElementById('apiKeyInput').value = '';
+  document.getElementById('customModelInput').value = '';
+  document.getElementById('baseUrlInput').value = '';
+  updateKeyTag();
+}
+
+function openSettings() {
+  const s = loadSettings();
+  const provider = s.provider || 'anthropic';
+  document.getElementById('providerInput').value = provider;
+  onProviderChange();
+  document.getElementById('apiKeyInput').value = s.apiKey || '';
+  document.getElementById('baseUrlInput').value = s.baseUrl || '';
+  document.getElementById('customModelInput').value = s.customModel || '';
+  if (s.modelChoice) {
+    document.getElementById('modelInput').value = s.modelChoice;
+    onModelChange();
+  }
+  document.getElementById('settingsModal').classList.add('open');
+}
+function closeSettings() {
+  document.getElementById('settingsModal').classList.remove('open');
+}
+function updateKeyTag() {
+  const tag = document.getElementById('keyStatusTag');
+  const s = loadSettings();
+  if (s.apiKey) {
+    const pLabel = (PROVIDERS[s.provider] || {}).label || s.provider;
+    tag.textContent = `${pLabel} · ${s.model || 'default'}`;
+    tag.className = 'tag ok';
+  } else {
+    tag.textContent = 'API key required';
+    tag.className = 'tag warn';
+  }
+}
+
+//// ---------- L-T-P-C parsing & validation ----------
+// Convention:
+//   1 Lecture (L)  = 1 contact hr/week = 1 credit
+//   1 Tutorial (T) = 1 contact hr/week = 1 credit
+//   2 Practical (P) hrs = 2 contact hrs/week = 1 credit (each P hr = 0.5 credit)
+// Total contact hrs/week = L + T + P
+// Expected credits       = L + T + P/2
+// Total syllabus hours   = contact hrs/week × 15 (one semester)
+
+function parseLTPC(s) {
+  const parts = String(s || '').split(/[-,\s\/]+/).map(x => parseFloat(x)).filter(x => !isNaN(x));
+  if (parts.length < 4) return null;
+  return { L: parts[0], T: parts[1], P: parts[2], C: parts[3] };
+}
+
+function getCourseMode(typeStr) {
+  // Returns one of: 'theory', 'practical', 'both', or null.
+  if (!typeStr) return null;
+  const t = typeStr.trim().toLowerCase();
+  if (t === 'theory + practical' || t.includes('integrated')) return 'both';
+  if (t === 'practical' || t.includes('lab')) return 'practical';
+  if (t === 'theory') return 'theory';
+  return null;
+}
+
+function computeHours() {
+  const ltpc = parseLTPC(document.getElementById('ltpc').value);
+  const contactStr = document.getElementById('contactHours').value.trim();
+  const mode = getCourseMode(document.getElementById('type').value);
+
+  const contactFromLTPC = ltpc ? (ltpc.L + ltpc.T + ltpc.P) : null;
+  const contactHrs = contactStr ? parseFloat(contactStr) : contactFromLTPC;
+  const totalHrs = contactHrs ? contactHrs * 15 : null;
+
+  // Theory contact hrs/week = L + T ; Practical contact hrs/week = P
+  const theoryHrsWk = ltpc ? (ltpc.L + ltpc.T) : null;
+  const practicalHrsWk = ltpc ? ltpc.P : null;
+  const theoryTotal = theoryHrsWk != null ? theoryHrsWk * 15 : null;
+  const practicalTotal = practicalHrsWk != null ? practicalHrsWk * 15 : null;
+
+  // Mode-aware per-unit / per-experiment hours
+  let perUnitHrs = null, perExpHrs = null;
+  if (mode === 'theory') {
+    perUnitHrs = totalHrs ? +(totalHrs / 5).toFixed(1) : null;
+  } else if (mode === 'practical') {
+    perExpHrs = totalHrs ? +(totalHrs / 15).toFixed(1) : null;
+  } else if (mode === 'both') {
+    perUnitHrs = theoryTotal != null && theoryTotal > 0 ? +(theoryTotal / 5).toFixed(1) : null;
+    perExpHrs  = practicalTotal != null && practicalTotal > 0 ? +(practicalTotal / 15).toFixed(1) : null;
+  } else {
+    // No type chosen yet — default to theory math for the validation preview
+    perUnitHrs = totalHrs ? +(totalHrs / 5).toFixed(1) : null;
+  }
+
+  return {
+    ltpc, contactFromLTPC, contactHrs, totalHrs,
+    theoryHrsWk, practicalHrsWk, theoryTotal, practicalTotal,
+    perUnitHrs, perExpHrs, mode,
+  };
+}
+
+function validateLTPC() {
+  const el = document.getElementById('ltpcValidation');
+  const h = computeHours();
+  const { ltpc, contactFromLTPC, contactHrs, totalHrs, mode, theoryTotal, practicalTotal, perUnitHrs, perExpHrs } = h;
+  const contactInput = document.getElementById('contactHours');
+
+  if (!ltpc && !contactHrs && !mode) { el.className = 'validation-msg'; el.innerHTML = ''; return; }
+
+  if (ltpc && !contactInput.value.trim()) {
+    contactInput.value = contactFromLTPC;
+  }
+
+  const msgs = [];
+  const ok = [];
+
+  if (ltpc) {
+    const expectedCredits = ltpc.L + ltpc.T + ltpc.P / 2;
+    if (contactHrs != null && Math.abs(contactHrs - contactFromLTPC) > 0.01) {
+      msgs.push(`⚠ Contact hours (${contactHrs}) doesn't match L+T+P = ${contactFromLTPC}. Fix one of them.`);
+    }
+    if (Math.abs(ltpc.C - expectedCredits) > 0.01) {
+      msgs.push(`⚠ Credits (${ltpc.C}) should be ${expectedCredits} for L-T-P = ${ltpc.L}-${ltpc.T}-${ltpc.P} (1L=1C, 1T=1C, 2P=1C).`);
+    }
+    // Mode/L-T-P consistency
+    if (mode === 'theory' && ltpc.P > 0) {
+      msgs.push(`⚠ Course type is "Theory" but P = ${ltpc.P} > 0. Set P=0 or change type to "Theory + Practical".`);
+    }
+    if (mode === 'practical' && (ltpc.L > 0 || ltpc.T > 0)) {
+      msgs.push(`⚠ Course type is "Practical" but L=${ltpc.L}, T=${ltpc.T}. Set L=0 and T=0 or change type to "Theory + Practical".`);
+    }
+    if (mode === 'both' && ltpc.P === 0) {
+      msgs.push(`⚠ Course type is "Theory + Practical" but P = 0. Set P > 0 or change type to "Theory".`);
+    }
+    if (mode === 'both' && (ltpc.L === 0 && ltpc.T === 0)) {
+      msgs.push(`⚠ Course type is "Theory + Practical" but L=0 and T=0. Set L or T > 0 or change type to "Practical".`);
+    }
+    if (!msgs.length) {
+      ok.push(`✓ L-T-P-C = ${ltpc.L}-${ltpc.T}-${ltpc.P}-${ltpc.C} → ${contactFromLTPC} contact hrs/week, ${expectedCredits} credits`);
+    }
+  }
+
+  if (mode === 'theory' && totalHrs) {
+    ok.push(`<strong>Will generate:</strong> 5 units × ${perUnitHrs} hrs each = ${totalHrs} total hours (${contactHrs} × 15 weeks)`);
+  } else if (mode === 'practical' && totalHrs) {
+    ok.push(`<strong>Will generate:</strong> 15 experiments × ${perExpHrs} hrs each = ${totalHrs} total hours (${contactHrs} × 15 weeks)`);
+  } else if (mode === 'both' && (theoryTotal != null || practicalTotal != null)) {
+    const parts = [];
+    if (theoryTotal != null) parts.push(`5 units × ${perUnitHrs} hrs = ${theoryTotal} theory hrs (L+T=${h.theoryHrsWk}/wk × 15)`);
+    if (practicalTotal != null) parts.push(`15 experiments × ${perExpHrs} hrs = ${practicalTotal} practical hrs (P=${h.practicalHrsWk}/wk × 15)`);
+    ok.push(`<strong>Will generate:</strong> ${parts.join(' &nbsp;+&nbsp; ')}`);
+  } else if (totalHrs) {
+    ok.push(`Syllabus total: ${totalHrs} hours (${contactHrs} × 15 weeks). <em>Pick a Course Type to see split.</em>`);
+  }
+
+  el.className = 'validation-msg ' + (msgs.length ? 'warn' : 'ok');
+  el.innerHTML = [...msgs, ...ok].join('<br>');
+}
+
+//// ---------- Form helpers ----------
+function val(id) { return (document.getElementById(id).value || '').trim(); }
+function collectInputs() {
+  return {
+    college: val('college'),
+    program: val('program'),
+    regulation: val('regulation'),
+    courseCode: val('courseCode'),
+    courseName: val('courseName'),
+    department: val('department'),
+    year: val('year'),
+    semester: val('semester'),
+    contactHours: val('contactHours'),
+    prereq: val('prereq') || 'Nil',
+    category: val('category'),
+    type: val('type'),
+    ltpc: val('ltpc'),
+    instructions: val('instructions'),
+    customFields: collectCustomFields(),
+  };
+}
+function setStatus(text, working) {
+  const el = document.getElementById('status');
+  if (!text) { el.innerHTML = ''; return; }
+  el.innerHTML = (working ? '<span class="spinner"></span>' : '') + text;
+}
+function showError(msg) {
+  document.getElementById('errorBox').innerHTML = msg ? `<div class="error">${msg}</div>` : '';
+}
+
+//// ---------- Provider-aware API calls ----------
+async function callAI(prompt) {
+  const s = loadSettings();
+  if (!s.apiKey) throw new Error('API key is not set. Open Settings to configure a provider.');
+  const provider = s.provider || 'anthropic';
+  if (!s.model) throw new Error('No model selected. Open Settings.');
+
+  if (provider === 'anthropic')   return callAnthropic(s, prompt);
+  if (provider === 'openai')      return callOpenAI(s, 'https://api.openai.com/v1/chat/completions', prompt);
+  if (provider === 'google')      return callGemini(s, prompt);
+  if (provider === 'openrouter')  return callOpenAI(s, 'https://openrouter.ai/api/v1/chat/completions', prompt, { 'HTTP-Referer': location.origin, 'X-Title': 'Curriculum Generator' });
+  if (provider === 'custom') {
+    if (!s.baseUrl) throw new Error('Base URL not set for custom provider.');
+    const url = s.baseUrl.replace(/\/+$/, '') + '/chat/completions';
+    return callOpenAI(s, url, prompt);
+  }
+  throw new Error('Unknown provider: ' + provider);
+}
+
+async function parseError(res) {
+  try { const j = await res.json(); return j.error?.message || j.message || JSON.stringify(j); }
+  catch (e) { return await res.text(); }
+}
+
+async function callAnthropic(s, prompt) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-api-key': s.apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+    },
+    body: JSON.stringify({
+      model: s.model,
+      max_tokens: 4096,
+      messages: [{ role: 'user', content: prompt }],
+    }),
+  });
+  if (!res.ok) throw new Error(`Anthropic API (${res.status}): ${await parseError(res)}`);
+  const data = await res.json();
+  return (data.content || []).map(b => b.text || '').join('');
+}
+
+async function callOpenAI(s, url, prompt, extraHeaders) {
+  const headers = {
+    'content-type': 'application/json',
+    'Authorization': 'Bearer ' + s.apiKey,
+    ...(extraHeaders || {}),
+  };
+  const body = {
+    model: s.model,
+    messages: [{ role: 'user', content: prompt }],
+  };
+  // o-series reasoning models use max_completion_tokens
+  if (/^o\d/i.test(s.model)) body.max_completion_tokens = 8192;
+  else body.max_tokens = 4096;
+
+  const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(`API (${res.status}): ${await parseError(res)}`);
+  const data = await res.json();
+  return data.choices?.[0]?.message?.content || '';
+}
+
+async function callGemini(s, prompt) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(s.model)}:generateContent?key=${encodeURIComponent(s.apiKey)}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.7, maxOutputTokens: 8192 },
+    }),
+  });
+  if (!res.ok) throw new Error(`Gemini API (${res.status}): ${await parseError(res)}`);
+  const data = await res.json();
+  const parts = data.candidates?.[0]?.content?.parts || [];
+  return parts.map(p => p.text || '').join('');
+}
+
+//// ---------- Custom fields builder ----------
+function addCustomField(label, value) {
+  const list = document.getElementById('customFieldsList');
+  const row = document.createElement('div');
+  row.className = 'custom-field-row';
+  row.innerHTML = `
+    <input type="text" class="cf-label" placeholder="Field label (e.g. Cognitive Level)" />
+    <input type="text" class="cf-value" placeholder="Field value (e.g. Apply, Analyze)" />
+    <button type="button" class="icon-btn danger" title="Remove field" onclick="this.closest('.custom-field-row').remove();">×</button>
+  `;
+  if (label) row.querySelector('.cf-label').value = label;
+  if (value) row.querySelector('.cf-value').value = value;
+  list.appendChild(row);
+  // Focus the new label input so the user can start typing immediately
+  if (!label) row.querySelector('.cf-label').focus();
+}
+
+function collectCustomFields() {
+  const fields = [];
+  document.querySelectorAll('#customFieldsList .custom-field-row').forEach(row => {
+    const label = row.querySelector('.cf-label').value.trim();
+    const value = row.querySelector('.cf-value').value.trim();
+    if (label || value) fields.push({ label: label || '(unnamed)', value });
+  });
+  return fields;
+}
+
+function formatCustomFieldsForPrompt(fields) {
+  if (!fields || !fields.length) return '';
+  let s = '\nADDITIONAL COURSE FIELDS PROVIDED BY USER:\n';
+  fields.forEach(f => { s += `- ${f.label}: ${f.value}\n`; });
+  return s;
+}
+
+//// ---------- Template handling ----------
+let uploadedTemplateContent = '';   // text/HTML extracted from uploaded file
+let uploadedTemplateName = '';
+
+function setTemplateStatus(text, ok) {
+  const el = document.getElementById('templateStatus');
+  el.textContent = text;
+  el.className = 'tag ' + (ok ? 'ok' : '');
+  document.getElementById('clearTemplateBtn').disabled = !ok;
+}
+
+function clearTemplate() {
+  uploadedTemplateContent = '';
+  uploadedTemplateName = '';
+  document.getElementById('templateFile').value = '';
+  document.getElementById('templateText').value = '';
+  setTemplateStatus('No template loaded', false);
+}
+
+async function loadMammothOnce() {
+  if (window.mammoth) return window.mammoth;
+  await new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js';
+    s.onload = resolve;
+    s.onerror = () => reject(new Error('Failed to load Mammoth.js (needed for .docx). Check internet connection.'));
+    document.head.appendChild(s);
+  });
+  return window.mammoth;
+}
+
+async function onTemplateFile(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const name = file.name;
+  const ext = name.split('.').pop().toLowerCase();
+  setTemplateStatus('Loading ' + name + '…', false);
+  try {
+    if (ext === 'docx') {
+      const mammoth = await loadMammothOnce();
+      const ab = await file.arrayBuffer();
+      const result = await mammoth.convertToHtml({ arrayBuffer: ab });
+      uploadedTemplateContent = result.value;
+    } else if (ext === 'html' || ext === 'htm') {
+      uploadedTemplateContent = await file.text();
+    } else {
+      // txt, md, anything else — treat as plain text
+      uploadedTemplateContent = await file.text();
+    }
+    uploadedTemplateName = name;
+    setTemplateStatus('Template loaded: ' + name, true);
+  } catch (e) {
+    console.error(e);
+    setTemplateStatus('Failed to load template: ' + (e.message || e), false);
+    uploadedTemplateContent = '';
+    uploadedTemplateName = '';
+  }
+}
+
+function getActiveTemplate() {
+  // Prefer pasted text if non-empty, else uploaded file content
+  const pasted = (document.getElementById('templateText').value || '').trim();
+  if (pasted) return { content: pasted, source: 'pasted' };
+  if (uploadedTemplateContent) return { content: uploadedTemplateContent, source: uploadedTemplateName };
+  return null;
+}
+
+//// ---------- Hours auto-adjust ----------
+// Ensures sum(items[i].hours) === targetTotal. Preserves the relative weighting
+// the AI chose (so if the user said "spend more time on Unit III", that emphasis
+// is kept), but scales the values so the total exactly matches contact_hrs × 15.
+function adjustHoursToTotal(items, targetTotal) {
+  if (!items || !items.length || !targetTotal || targetTotal <= 0) return false;
+
+  let current = items.map(it => parseFloat(it.hours) || 0);
+  const n = items.length;
+
+  // If AI gave us nothing usable, split evenly.
+  if (current.every(v => v === 0)) {
+    const each = targetTotal / n;
+    // Use 0.5-granular rounding, then put the remainder into the last item.
+    const rounded = Math.round(each * 2) / 2;
+    for (let i = 0; i < n; i++) current[i] = rounded;
+    const diff = +(targetTotal - rounded * n).toFixed(2);
+    if (Math.abs(diff) > 0.001) current[n - 1] = +(current[n - 1] + diff).toFixed(2);
+  } else {
+    const sum = current.reduce((a, b) => a + b, 0);
+    if (Math.abs(sum - targetTotal) > 0.01) {
+      // Scale proportionally, round to 0.5
+      const scale = targetTotal / sum;
+      current = current.map(v => Math.round(v * scale * 2) / 2);
+      // Fix rounding error by adjusting the largest item
+      const newSum = current.reduce((a, b) => a + b, 0);
+      const diff = +(targetTotal - newSum).toFixed(2);
+      if (Math.abs(diff) > 0.001) {
+        let maxIdx = 0;
+        for (let i = 1; i < n; i++) if (current[i] > current[maxIdx]) maxIdx = i;
+        current[maxIdx] = +(current[maxIdx] + diff).toFixed(2);
+      }
+    }
+  }
+
+  // Write back, stripping pointless .0
+  let changed = false;
+  for (let i = 0; i < n; i++) {
+    const v = current[i];
+    const out = Number.isInteger(v) ? v : v;
+    if (items[i].hours !== out) changed = true;
+    items[i].hours = out;
+  }
+  return changed;
+}
+
+// For template-based output: inspect each <table> in the preview, look for a
+// numeric "Hours" column, scale all the values so they sum to the target, and
+// also fix any "Total Periods" row.
+function adjustHoursInRenderedTables(root, hrs) {
+  const tables = root.querySelectorAll('table');
+  tables.forEach(table => {
+    const rows = Array.from(table.querySelectorAll('tr'));
+    if (rows.length < 2) return;
+
+    // Find the index of an "Hours" column in the header row
+    const headerCells = Array.from(rows[0].cells);
+    let hoursIdx = -1;
+    headerCells.forEach((c, i) => {
+      if (/\b(hours?|periods?)\b/i.test(c.textContent || '')) hoursIdx = i;
+    });
+    if (hoursIdx === -1) return;
+
+    // Try to figure out if this is a units table or experiments table
+    const headerText = headerCells.map(c => (c.textContent || '').toLowerCase()).join(' ');
+    const isExperiments = /\bexp(\.|eriment)/i.test(headerText) || /\bexperiments?\b/i.test(headerText);
+    const isUnits = /\bunit/i.test(headerText) && !isExperiments;
+    if (!isExperiments && !isUnits) return;
+
+    // Collect data rows (skip header AND any existing total row)
+    const dataRows = rows.slice(1).filter(tr => {
+      const txt = (tr.textContent || '').toLowerCase();
+      return !/\btotal\b/.test(txt);
+    });
+    if (!dataRows.length) return;
+
+    // Pull current hour values
+    const items = dataRows.map(tr => {
+      const cell = tr.cells[hoursIdx] || tr.cells[tr.cells.length - 1];
+      const num = parseFloat((cell?.textContent || '').replace(/[^\d.]/g, ''));
+      return { cell, hours: isNaN(num) ? 0 : num };
+    });
+
+    const target = isUnits
+      ? (hrs.mode === 'both' ? hrs.theoryTotal : (hrs.mode === 'theory' ? hrs.totalHrs : null))
+      : (hrs.mode === 'both' ? hrs.practicalTotal : (hrs.mode === 'practical' ? hrs.totalHrs : null));
+    if (!target) return;
+
+    adjustHoursToTotal(items, target);
+    items.forEach(it => { if (it.cell) it.cell.textContent = String(it.hours); });
+
+    // Add or update the totals row
+    const totalRowExists = rows.slice(1).find(tr => /\btotal\b/i.test(tr.textContent || ''));
+    const colCount = headerCells.length;
+    if (totalRowExists) {
+      const cells = totalRowExists.cells;
+      if (cells[hoursIdx]) cells[hoursIdx].innerHTML = `<strong>${target}</strong>`;
+    } else {
+      const tr = document.createElement('tr');
+      let row = '';
+      for (let i = 0; i < colCount; i++) {
+        if (i === hoursIdx) {
+          row += `<td style="text-align:center;"><strong>${target}</strong></td>`;
+        } else if (i === hoursIdx - 1 || (i === 0 && hoursIdx > 1)) {
+          // place the label cell just before the hours cell, spanning earlier cols
+          if (i === 0 && hoursIdx > 1) {
+            row += `<td colspan="${hoursIdx}" style="text-align:right;"><strong>Total Periods</strong></td>`;
+            i = hoursIdx - 1;
+          } else {
+            row += `<td style="text-align:right;"><strong>Total Periods</strong></td>`;
+          }
+        } else {
+          row += `<td></td>`;
+        }
+      }
+      tr.innerHTML = row;
+      table.appendChild(tr);
+    }
+  });
+}
+
+//// ---------- Generate ----------
+let lastGenerated = null;
+
+async function generate() {
+  showError('');
+  const inputs = collectInputs();
+  if (!inputs.courseCode || !inputs.courseName) {
+    showError('Please enter at least Course Code and Course Name.');
+    return;
+  }
+  if (!loadSettings().apiKey) {
+    showError('Please configure a provider and API key in Settings first.');
+    openSettings();
+    return;
+  }
+
+  const btn = document.getElementById('generateBtn');
+  btn.disabled = true;
+  document.getElementById('downloadDocBtn').disabled = true;
+  document.getElementById('downloadPdfBtn').disabled = true;
+
+  const template = getActiveTemplate();
+  if (template) {
+    return generateFromTemplate(inputs, template);
+  }
+  setStatus('Generating syllabus with AI…', true);
+
+  const hrs = computeHours();
+  const mode = hrs.mode || 'theory';
+  const totalHrs = hrs.totalHrs || 45;
+  const perUnitHrs = hrs.perUnitHrs || 9;
+  const perExpHrs  = hrs.perExpHrs  || 2;
+  const includeUnits = (mode === 'theory' || mode === 'both');
+  const includeExperiments = (mode === 'practical' || mode === 'both');
+
+  const unitsSchema = includeUnits ? `
+  "units": [
+    {"number": "I", "title": "...", "hours": ${perUnitHrs}, "topics": "Comma separated detailed topic list for unit I (10-14 topics)."},
+    {"number": "II", "title": "...", "hours": ${perUnitHrs}, "topics": "..."},
+    {"number": "III", "title": "...", "hours": ${perUnitHrs}, "topics": "..."},
+    {"number": "IV", "title": "...", "hours": ${perUnitHrs}, "topics": "..."},
+    {"number": "V", "title": "...", "hours": ${perUnitHrs}, "topics": "..."}
+  ],` : '';
+
+  const experimentsSchema = includeExperiments ? `
+  "experiments": [
+    {"number": 1,  "title": "...", "description": "What students will implement/build/measure/analyze (2-3 sentences).", "hours": ${perExpHrs}},
+    {"number": 2,  "title": "...", "description": "...", "hours": ${perExpHrs}},
+    {"number": 3,  "title": "...", "description": "...", "hours": ${perExpHrs}},
+    {"number": 4,  "title": "...", "description": "...", "hours": ${perExpHrs}},
+    {"number": 5,  "title": "...", "description": "...", "hours": ${perExpHrs}},
+    {"number": 6,  "title": "...", "description": "...", "hours": ${perExpHrs}},
+    {"number": 7,  "title": "...", "description": "...", "hours": ${perExpHrs}},
+    {"number": 8,  "title": "...", "description": "...", "hours": ${perExpHrs}},
+    {"number": 9,  "title": "...", "description": "...", "hours": ${perExpHrs}},
+    {"number": 10, "title": "...", "description": "...", "hours": ${perExpHrs}},
+    {"number": 11, "title": "...", "description": "...", "hours": ${perExpHrs}},
+    {"number": 12, "title": "...", "description": "...", "hours": ${perExpHrs}},
+    {"number": 13, "title": "...", "description": "...", "hours": ${perExpHrs}},
+    {"number": 14, "title": "...", "description": "...", "hours": ${perExpHrs}},
+    {"number": 15, "title": "...", "description": "...", "hours": ${perExpHrs}}
+  ],` : '';
+
+  const modeGuideline = mode === 'practical'
+    ? `\n- COURSE TYPE = PRACTICAL: Generate EXACTLY 15 experiments. Do NOT generate "units". Each experiment hours = ${perExpHrs}; total = ${totalHrs} hrs (contact × 15 weeks).`
+    : mode === 'both'
+    ? `\n- COURSE TYPE = THEORY + PRACTICAL: Generate BOTH 5 units AND 15 experiments. Each unit hours = ${perUnitHrs} (theory total = ${hrs.theoryTotal} hrs from L+T); each experiment hours = ${perExpHrs} (practical total = ${hrs.practicalTotal} hrs from P × 15).`
+    : `\n- COURSE TYPE = THEORY: Generate EXACTLY 5 units. Do NOT generate "experiments". Each unit hours = ${perUnitHrs}; total = ${totalHrs} hrs (contact × 15 weeks).`;
+
+  const prompt = `You are an expert academic curriculum designer for Indian engineering universities (NEP/NBA aligned, outcome-based education).
+Generate a complete course syllabus in strict JSON for the following course.
+
+INPUT:
+- College: ${inputs.college}
+- Program: ${inputs.program}
+- Regulation: ${inputs.regulation}
+- Department: ${inputs.department}
+- Course Code: ${inputs.courseCode}
+- Course Name: ${inputs.courseName}
+- Year / Semester: ${inputs.year} Year / ${inputs.semester} Semester
+- Course Category: ${inputs.category}
+- Course Type: ${inputs.type}
+- Contact Hours/Week: ${inputs.contactHours}
+- L-T-P-C: ${inputs.ltpc}
+- Prerequisite: ${inputs.prereq}
+${inputs.instructions ? `\nADDITIONAL INSTRUCTIONS FROM THE USER (follow these carefully, they override defaults where applicable):\n${inputs.instructions}\n` : ''}${formatCustomFieldsForPrompt(inputs.customFields)}
+Return ONLY valid JSON (no markdown, no commentary) with this exact schema:
+{
+  "objectives": ["objective 1", "objective 2", "objective 3", "objective 4", "objective 5"],
+  "outcomes": [
+    {"code": "CO1", "text": "..."},
+    {"code": "CO2", "text": "..."},
+    {"code": "CO3", "text": "..."},
+    {"code": "CO4", "text": "..."},
+    {"code": "CO5", "text": "..."}
+  ],
+  "copoMapping": [
+    {"co": "CO1", "values": [3,2,2,2,2,1,1,2,2,2,1,2,3,2]},
+    {"co": "CO2", "values": [3,3,2,2,3,1,1,2,2,2,1,2,3,3]},
+    {"co": "CO3", "values": [3,3,3,3,2,2,1,2,2,2,2,3,3,3]},
+    {"co": "CO4", "values": [2,2,3,3,3,2,2,2,2,3,2,3,3,2]},
+    {"co": "CO5", "values": [2,3,2,3,2,2,2,2,3,3,2,3,3,3]}
+  ],
+  ${unitsSchema}${experimentsSchema}
+  "textbooks": [
+    {"authors": "...", "title": "...", "edition": "e.g. 4th Edition", "publisher": "...", "year": "..."},
+    {"authors": "...", "title": "...", "edition": "...", "publisher": "...", "year": "..."},
+    {"authors": "...", "title": "...", "edition": "...", "publisher": "...", "year": "..."}
+  ],
+  "references": [
+    {"authors": "...", "title": "...", "edition": "...", "publisher": "...", "year": "..."},
+    {"authors": "...", "title": "...", "edition": "...", "publisher": "...", "year": "..."},
+    {"authors": "...", "title": "...", "edition": "...", "publisher": "...", "year": "..."}
+  ],
+  "webResources": [
+    {"title": "Course/resource title", "source": "e.g. NPTEL / MIT OCW / Coursera / Official Docs", "url": "https://..."},
+    {"title": "...", "source": "...", "url": "https://..."},
+    {"title": "...", "source": "...", "url": "https://..."}
+  ]
+}
+
+Guidelines:
+- Bloom's taxonomy verbs across CO1..CO5 (Remember, Understand, Apply, Analyze, Evaluate/Create).
+- copoMapping values are integers 1, 2, or 3 mapped to the standard 12 NBA Program Outcomes + 2 Program Specific Outcomes (14 values per row, in this order):
+  PO1 Engineering knowledge, PO2 Problem analysis, PO3 Design/development of solutions, PO4 Conduct investigations of complex problems, PO5 Modern tool usage, PO6 The engineer and society, PO7 Environment and sustainability, PO8 Ethics, PO9 Individual and team work, PO10 Communication, PO11 Project management and finance, PO12 Life-long learning, PSO1 (program-specific), PSO2 (program-specific).
+  Use 3 (high), 2 (medium), 1 (low), or empty string "" if no mapping.
+${modeGuideline}
+- HOURS RULE: Default to ${perUnitHrs} hrs per unit and ${perExpHrs} hrs per experiment. You MAY vary individual hours (e.g., give a denser/more important unit 11 hrs while a shorter one gets 7) ONLY if user instructions justify it. But the SUM across all units MUST equal exactly ${hrs.theoryTotal != null ? hrs.theoryTotal : totalHrs}, and the SUM across all experiments MUST equal exactly ${hrs.practicalTotal != null ? hrs.practicalTotal : totalHrs}. If your sum is off, the system will scale it — but try to make it exact.
+- Topics under each unit must be specific, technical, and progress from basic to advanced.
+- Textbooks: EXACTLY 3 real, currently in-print books with verifiable authors, titles, edition numbers (latest edition where possible), publishers, and publication year. Do NOT invent titles, authors, or ISBNs. Use only widely known standard textbooks for the subject (e.g., the classics every Indian university uses for this course).
+- References: EXACTLY 3 real, currently in-print reference books, distinct from the textbooks above. Same rules — real authors, real publishers, real editions, real years.
+- Web resources: EXACTLY 3 stable, real, accessible URLs from these allow-listed sources ONLY (in order of preference):
+    1. NPTEL — https://nptel.ac.in/courses/<id>  (real numeric IDs for actual NPTEL courses on this subject)
+    2. MIT OpenCourseWare — https://ocw.mit.edu/courses/<dept-num-name-term>/
+    3. Coursera — https://www.coursera.org/learn/<slug>  (real course slugs)
+    4. edX — https://www.edx.org/learn/<slug>
+    5. Stanford Online — https://online.stanford.edu/courses/<slug>
+    6. Official project/library documentation — e.g. https://scikit-learn.org/stable/, https://pytorch.org/docs/stable/, https://www.tensorflow.org/learn, https://docs.python.org/3/, https://www.geeksforgeeks.org/<topic>/, https://www.tutorialspoint.com/<topic>/index.htm
+   Do NOT use shortened URLs, made-up paths, or query strings. Prefer the canonical landing URL for each resource. If you are not certain a specific URL is real, fall back to the source's root URL (e.g., https://nptel.ac.in/) rather than guessing.
+- All content must be tailored to "${inputs.courseName}" — no generic placeholders.
+Return ONLY the JSON object.`;
+
+  try {
+    const raw = await callAI(prompt);
+    let cleaned = String(raw).trim();
+    cleaned = cleaned.replace(/^```(json)?/i, '').replace(/```$/i, '').trim();
+    const first = cleaned.indexOf('{');
+    const last = cleaned.lastIndexOf('}');
+    if (first === -1 || last === -1) throw new Error('AI did not return JSON. Try a stronger model.');
+    const data = JSON.parse(cleaned.slice(first, last + 1));
+
+    // Auto-adjust hours so the sum matches contact_hours × 15 exactly,
+    // even if the AI varied per-unit hours due to user instructions.
+    const unitsTarget = (mode === 'both') ? hrs.theoryTotal : (mode === 'theory' ? totalHrs : null);
+    const expsTarget  = (mode === 'both') ? hrs.practicalTotal : (mode === 'practical' ? totalHrs : null);
+    if (data.units && unitsTarget) adjustHoursToTotal(data.units, unitsTarget);
+    if (data.experiments && expsTarget) adjustHoursToTotal(data.experiments, expsTarget);
+
+    lastGenerated = { inputs, data };
+    renderPreview(inputs, data);
+    setStatus('Syllabus ready. Use the download buttons to export.', false);
+    document.getElementById('downloadDocBtn').disabled = false;
+    document.getElementById('downloadPdfBtn').disabled = false;
+  } catch (e) {
+    console.error(e);
+    showError('Generation failed: ' + (e.message || e));
+    setStatus('', false);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function generateFromTemplate(inputs, template) {
+  setStatus(`Generating using template "${template.source}"…`, true);
+  const btn = document.getElementById('generateBtn');
+
+  const hrs = computeHours();
+  const mode = hrs.mode || 'theory';
+  const totalHrs = hrs.totalHrs || 45;
+  const perUnitHrs = hrs.perUnitHrs || 9;
+  const perExpHrs  = hrs.perExpHrs  || 2;
+
+  // Cap template size so we don't blow up the prompt
+  const MAX = 24000;
+  let tpl = template.content;
+  if (tpl.length > MAX) tpl = tpl.slice(0, MAX) + '\n... [TEMPLATE TRUNCATED] ...';
+
+  const prompt = `You are an expert academic curriculum designer. Generate a complete course syllabus that follows the EXACT structure, sections, headings, and formatting of the template provided below.
+
+COURSE INFORMATION:
+- College: ${inputs.college}
+- Program: ${inputs.program}
+- Regulation: ${inputs.regulation}
+- Department: ${inputs.department}
+- Course Code: ${inputs.courseCode}
+- Course Name: ${inputs.courseName}
+- Year / Semester: ${inputs.year} Year / ${inputs.semester} Semester
+- Course Category: ${inputs.category}
+- Course Type: ${inputs.type}
+- Contact Hours/Week: ${inputs.contactHours}
+- L-T-P-C: ${inputs.ltpc}
+- Prerequisite: ${inputs.prereq}
+${inputs.instructions ? `\nADDITIONAL USER INSTRUCTIONS:\n${inputs.instructions}\n` : ''}${formatCustomFieldsForPrompt(inputs.customFields)}
+TEMPLATE TO REPLICATE (mirror its layout, sections, table structures, heading levels, and visual order exactly):
+=== TEMPLATE START ===
+${tpl}
+=== TEMPLATE END ===
+
+RULES:
+1. Replicate every section in the template (e.g. Course Objectives, Course Outcomes, CO-PO Mapping, Units, Textbooks, References, Web Resources, Lesson Plan, Assessment, etc.). If the template has additional sections like "Practical Exercises", "Mode of Evaluation", or "Industry Connect", include them too.
+2. Replace any placeholder content in the template with real, course-specific content tailored to "${inputs.courseName}".
+3. Replace generic info (e.g. department names, course codes shown in template) with the course information provided above.
+4. Preserve table layouts — for the CO-PO Mapping table, use 5 COs (CO1..CO5) as rows and the 14 standard NBA outcomes as columns in this exact order: PO1, PO2, PO3, PO4, PO5, PO6, PO7, PO8, PO9, PO10, PO11, PO12, PSO1, PSO2. Mapping values are 1 (low), 2 (medium), 3 (high), or blank for none. (If the template shows a different PO/PSO structure, follow the 12+2 standard unless the template explicitly defines its own labels.)
+4a. COURSE MODE = ${mode.toUpperCase()}.
+${mode === 'theory'   ? `   - Generate ONLY a unit-wise syllabus (5 units). Each unit "Hours" column = ${perUnitHrs} hrs (total = ${totalHrs} hrs). Do NOT add an experiments / lab section.` : ''}${mode === 'practical' ? `   - Generate ONLY a "List of Experiments" with EXACTLY 15 experiments numbered 1-15. Each row should show: experiment number, title, brief description (2-3 sentences), and hours = ${perExpHrs}. Total practical hours = ${totalHrs}. Do NOT generate any unit-wise theory syllabus.` : ''}${mode === 'both'      ? `   - Generate BOTH a unit-wise syllabus (5 units × ${perUnitHrs} hrs = ${hrs.theoryTotal} theory hrs) AND a "List of Experiments" section (15 experiments × ${perExpHrs} hrs = ${hrs.practicalTotal} practical hrs). Both sections must be present in the output.` : ''}
+   - Override any unit/experiment hours shown in the template with the values above.
+5. Use Bloom's taxonomy verbs for Course Outcomes.
+6. For textbooks/references/web resources, use REAL items only:
+   - EXACTLY 3 textbooks: real, currently in-print books with author, title, edition, publisher, year.
+   - EXACTLY 3 reference books: real, in-print, distinct from textbooks.
+   - EXACTLY 3 web resources from allow-listed sources: NPTEL (https://nptel.ac.in/), MIT OpenCourseWare (https://ocw.mit.edu/), Coursera (https://www.coursera.org/), edX (https://www.edx.org/), Stanford Online (https://online.stanford.edu/), or official documentation sites (scikit-learn.org, pytorch.org, tensorflow.org, python.org, geeksforgeeks.org, tutorialspoint.com). Show each as "Title — URL". If unsure of a deep URL, use the source's root URL.
+   Do NOT invent titles, authors, ISBNs, or URL paths.
+7. Use Indian engineering university conventions (NBA/NEP outcome-based).
+8. Output ONLY clean HTML — no <html>, <head>, <body> tags, no markdown fences, no commentary. Start directly with the first heading or table of the syllabus. Use proper HTML tags (<h1>, <h2>, <h3>, <p>, <table>, <tr>, <th>, <td>, <ol>, <ul>, <li>, <strong>, <em>).
+9. Tables should have <table><tr><th>...</th></tr><tr><td>...</td></tr></table> structure with borders implied (no inline styles needed — they will be styled by the page).
+9a. SYLLABUS MUST BE A TABLE. The syllabus / units section must be rendered as a single HTML <table> with columns: "Unit", "Title & Topics", "Hours" — one row per unit (5 rows for theory, plus a totals row). The experiments section must be a single HTML <table> with columns: "Exp. No.", "Experiment" (title + brief description), "Hours" — one row per experiment. Do NOT use paragraphs or definition lists for these sections.
+9b. TOTAL PERIODS ROW IS MANDATORY. After the syllabus rows AND after the experiments rows, add a final totals row inside the same <table>:
+    - For theory units: total periods = ${hrs.theoryTotal != null ? hrs.theoryTotal : (hrs.totalHrs || (perUnitHrs*5))} (= ${hrs.theoryHrsWk != null ? hrs.theoryHrsWk : 'contact'} hrs/week × 15 weeks).
+    - For experiments: total periods = ${hrs.practicalTotal != null ? hrs.practicalTotal : (hrs.totalHrs || (perExpHrs*15))} (= ${hrs.practicalHrsWk != null ? hrs.practicalHrsWk : 'contact'} hrs/week × 15 weeks).
+    Format the totals row as: <tr><td colspan="2" style="text-align:right;"><strong>Total Periods</strong></td><td style="text-align:center;"><strong>NUMBER</strong></td></tr>
+9c. HOURS RULE: You may vary individual unit/experiment hours when user instructions justify it (e.g., a denser unit gets 11 hrs while a lighter one gets 7), but the SUM across units must equal the target total above, and the SUM across experiments must equal the target total above. The system will scale numbers if they're off, so try to make them exact.
+10. Do NOT wrap the response in code fences. Return raw HTML only.`;
+
+  try {
+    const raw = await callAI(prompt);
+    let html = String(raw).trim()
+      .replace(/^```(html)?/i, '').replace(/```$/i, '').trim();
+    // Strip a leading <html>/<body> wrapper if AI added it
+    html = html.replace(/^<!doctype[^>]*>/i, '')
+               .replace(/^<html[^>]*>/i, '').replace(/<\/html>$/i, '')
+               .replace(/^<head>[\s\S]*?<\/head>/i, '')
+               .replace(/^<body[^>]*>/i, '').replace(/<\/body>$/i, '')
+               .trim();
+    if (!html) throw new Error('AI returned empty content.');
+
+    lastGenerated = { inputs, html, fromTemplate: true };
+    const previewEl = document.getElementById('preview');
+    previewEl.innerHTML = html;
+    // Auto-adjust hour numbers inside the rendered tables so they total to
+    // contact_hours × 15 (in case the template AI returned slightly off values).
+    adjustHoursInRenderedTables(previewEl, hrs);
+    enableEditing();
+    attachPageBreakHandles();
+    setStatus(`Syllabus ready (from template "${template.source}"). Edit if needed, then download.`, false);
+    document.getElementById('downloadDocBtn').disabled = false;
+    document.getElementById('downloadPdfBtn').disabled = false;
+  } catch (e) {
+    console.error(e);
+    showError('Generation failed: ' + (e.message || e));
+    setStatus('', false);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+//// ---------- Render preview ----------
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function avg(values, idx) {
+  let sum = 0, n = 0;
+  values.forEach(row => {
+    const v = row.values[idx];
+    if (typeof v === 'number') { sum += v; n++; }
+  });
+  return n ? (sum / n).toFixed(2) : '-';
+}
+
+function renderPreview(i, d) {
+  const poHeaders = ['PO1','PO2','PO3','PO4','PO5','PO6','PO7','PO8','PO9','PO10','PO11','PO12','PSO1','PSO2'];
+  let html = '';
+  html += `<h1>${esc(i.college)}</h1>`;
+  html += `<p style="text-align:center;margin:0;"><strong>${esc(i.program)}</strong></p>`;
+  html += `<p style="text-align:center;margin:0 0 14px;">Regulation ${esc(i.regulation)} &middot; Department of ${esc(i.department)}</p>`;
+
+  html += `<table>
+    <tr><th style="width:25%">Course Code</th><td>${esc(i.courseCode)}</td>
+        <th style="width:18%">L-T-P-C</th><td>${esc(i.ltpc)}</td></tr>
+    <tr><th>Course Name</th><td colspan="3"><strong>${esc(i.courseName)}</strong></td></tr>
+    <tr><th>Year &amp; Semester</th><td>${esc(i.year)} Year, ${esc(i.semester)} Semester</td>
+        <th>Contact Hours/Week</th><td>${esc(i.contactHours)}</td></tr>
+    <tr><th>Course Category</th><td>${esc(i.category)}</td>
+        <th>Course Type</th><td>${esc(i.type)}</td></tr>
+    <tr><th>Pre-requisite</th><td colspan="3">${esc(i.prereq)}</td></tr>
+  </table>`;
+
+  html += `<h2>Course Objectives</h2><p>The course aims to enable students to:</p><ol>`;
+  (d.objectives || []).forEach(o => { html += `<li>${esc(o)}</li>`; });
+  html += `</ol>`;
+
+  html += `<h2>Course Outcomes</h2><p>At the end of the course, the student should be able to:</p>`;
+  html += `<table><tr><th style="width:14%" class="center">CO</th><th>Course Outcome</th></tr>`;
+  (d.outcomes || []).forEach(o => {
+    html += `<tr><td class="center"><strong>${esc(o.code)}</strong></td><td>${esc(o.text)}</td></tr>`;
+  });
+  html += `</table>`;
+
+  html += `<h2>CO-PO &amp; CO-PSO Mapping</h2>`;
+  html += `<table style="font-size:10pt;table-layout:fixed;"><tr><th class="center" style="width:48px;">CO</th>`;
+  poHeaders.forEach(p => html += `<th class="center" style="padding:4px 2px;">${p}</th>`);
+  html += `</tr>`;
+  (d.copoMapping || []).forEach(row => {
+    html += `<tr><td class="center"><strong>${esc(row.co)}</strong></td>`;
+    row.values.forEach(v => html += `<td class="center" style="padding:4px 2px;">${v === '' || v == null ? '-' : v}</td>`);
+    html += `</tr>`;
+  });
+  html += `<tr><td class="center"><strong>Avg</strong></td>`;
+  poHeaders.forEach((_, idx) => html += `<td class="center" style="padding:4px 2px;">${avg(d.copoMapping || [], idx)}</td>`);
+  html += `</tr></table>`;
+  html += `<p style="font-size:10pt;"><em>Correlation: 1 = Slight (Low), 2 = Moderate (Medium), 3 = Substantial (High). PO1–PO12 = standard NBA Program Outcomes; PSO1–PSO2 = Program Specific Outcomes.</em></p>`;
+
+  // Totals are ALWAYS derived from contact hours × 15 (the source of truth),
+  // not from whatever the AI returned.
+  const h = computeHours();
+  const theoryWk = h.theoryHrsWk != null ? h.theoryHrsWk : (h.mode === 'theory' ? h.contactHrs : null);
+  const practicalWk = h.practicalHrsWk != null ? h.practicalHrsWk : (h.mode === 'practical' ? h.contactHrs : null);
+  const theoryTotal = theoryWk != null ? theoryWk * 15 : null;
+  const practicalTotal = practicalWk != null ? practicalWk * 15 : null;
+
+  if (d.units && d.units.length) {
+    html += `<h2>Syllabus</h2>`;
+    html += `<table>
+      <tr>
+        <th class="center" style="width:8%">Unit</th>
+        <th>Title &amp; Topics</th>
+        <th class="center" style="width:10%">Hours</th>
+      </tr>`;
+    d.units.forEach(u => {
+      html += `<tr>
+        <td class="center"><strong>${esc(u.number)}</strong></td>
+        <td><strong style="text-transform:uppercase;">${esc(u.title)}</strong><br><span style="font-size:11pt;">${esc(u.topics)}</span></td>
+        <td class="center">${esc(u.hours)}</td>
+      </tr>`;
+    });
+    if (theoryTotal != null) {
+      html += `<tr>
+        <td colspan="2" style="text-align:right;"><strong>Total Periods</strong></td>
+        <td class="center"><strong>${theoryTotal}</strong></td>
+      </tr></table>`;
+      html += `<p style="text-align:right;font-size:10pt;color:#374151;margin:0;"><em>${theoryWk} contact hrs/week × 15 weeks = ${theoryTotal} periods</em></p>`;
+    } else {
+      html += `</table>`;
+    }
+  }
+
+  if (d.experiments && d.experiments.length) {
+    html += `<h2>List of Experiments</h2>`;
+    html += `<table>
+      <tr>
+        <th class="center" style="width:8%">Exp. No.</th>
+        <th>Experiment</th>
+        <th class="center" style="width:10%">Hours</th>
+      </tr>`;
+    d.experiments.forEach(ex => {
+      html += `<tr>
+        <td class="center"><strong>${esc(ex.number)}</strong></td>
+        <td><strong>${esc(ex.title)}</strong>${ex.description ? `<br><span style="font-size:11pt;">${esc(ex.description)}</span>` : ''}</td>
+        <td class="center">${esc(ex.hours)}</td>
+      </tr>`;
+    });
+    if (practicalTotal != null) {
+      html += `<tr>
+        <td colspan="2" style="text-align:right;"><strong>Total Periods</strong></td>
+        <td class="center"><strong>${practicalTotal}</strong></td>
+      </tr></table>`;
+      html += `<p style="text-align:right;font-size:10pt;color:#374151;margin:0;"><em>${practicalWk} contact hrs/week × 15 weeks = ${practicalTotal} periods</em></p>`;
+    } else {
+      html += `</table>`;
+    }
+  }
+
+  const fmtBook = (b) => {
+    const parts = [];
+    if (b.authors)    parts.push(esc(b.authors));
+    if (b.title)      parts.push(`"<em>${esc(b.title)}</em>"`);
+    if (b.edition)    parts.push(esc(b.edition));
+    if (b.publisher)  parts.push(esc(b.publisher));
+    if (b.year)       parts.push(esc(b.year));
+    return parts.join(', ') + '.';
+  };
+
+  html += `<h2>Text Books</h2><ol>`;
+  (d.textbooks || []).forEach(b => { html += `<li>${fmtBook(b)}</li>`; });
+  html += `</ol>`;
+
+  html += `<h2>Reference Books</h2><ol>`;
+  (d.references || []).forEach(b => { html += `<li>${fmtBook(b)}</li>`; });
+  html += `</ol>`;
+
+  if (d.webResources && d.webResources.length) {
+    html += `<h2>Web / Online Resources</h2><ol>`;
+    d.webResources.forEach(w => {
+      // Support both old string form and new {title, source, url} object form
+      if (typeof w === 'string') {
+        html += `<li><a href="${esc(w)}" target="_blank" rel="noopener">${esc(w)}</a></li>`;
+      } else if (w && w.url) {
+        const label = w.title ? esc(w.title) : esc(w.url);
+        const src = w.source ? ` <span style="color:#374151;">(${esc(w.source)})</span>` : '';
+        html += `<li><strong>${label}</strong>${src} — <a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.url)}</a></li>`;
+      }
+    });
+    html += `</ol>`;
+  }
+
+  const previewEl = document.getElementById('preview');
+  previewEl.innerHTML = html;
+  enableEditing();
+  // Attach click handlers to any page-break handles (none on first render)
+  attachPageBreakHandles();
+}
+
+//// ---------- Editing & page breaks ----------
+function enableEditing() {
+  const previewEl = document.getElementById('preview');
+  previewEl.setAttribute('contenteditable', 'true');
+  document.getElementById('editToolbar').classList.add('visible');
+}
+
+function execCmd(cmd) {
+  document.getElementById('preview').focus();
+  try { document.execCommand(cmd, false, null); } catch (e) {}
+}
+
+function getCursorBlock() {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0) return null;
+  let node = sel.getRangeAt(0).commonAncestorContainer;
+  if (node.nodeType === 3) node = node.parentNode;
+  const previewEl = document.getElementById('preview');
+  while (node && node !== previewEl && node.parentNode !== previewEl) {
+    node = node.parentNode;
+  }
+  return (node && node.parentNode === previewEl) ? node : null;
+}
+
+function makePageBreakEl() {
+  const div = document.createElement('div');
+  div.className = 'page-break';
+  div.setAttribute('contenteditable', 'false');
+  const handle = document.createElement('span');
+  handle.className = 'page-break-handle';
+  handle.textContent = '✕ remove';
+  handle.onclick = (e) => { e.stopPropagation(); div.remove(); };
+  div.appendChild(handle);
+  return div;
+}
+
+function insertPageBreakAtCursor() {
+  const previewEl = document.getElementById('preview');
+  previewEl.focus();
+  const target = getCursorBlock();
+  const pb = makePageBreakEl();
+  if (target) {
+    target.insertAdjacentElement('afterend', pb);
+  } else {
+    previewEl.appendChild(pb);
+  }
+}
+
+function addPageBreaksBetweenSections() {
+  const previewEl = document.getElementById('preview');
+  // Insert a page break before every <h2> except the first
+  const headings = previewEl.querySelectorAll('h2');
+  headings.forEach((h, i) => {
+    if (i === 0) return;
+    if (h.previousElementSibling && h.previousElementSibling.classList?.contains('page-break')) return;
+    h.insertAdjacentElement('beforebegin', makePageBreakEl());
+  });
+}
+
+function removeAllPageBreaks() {
+  document.querySelectorAll('#preview .page-break').forEach(el => el.remove());
+}
+
+function attachPageBreakHandles() {
+  document.querySelectorAll('#preview .page-break').forEach(div => {
+    if (div.querySelector('.page-break-handle')) return;
+    const handle = document.createElement('span');
+    handle.className = 'page-break-handle';
+    handle.textContent = '✕ remove';
+    handle.onclick = (e) => { e.stopPropagation(); div.remove(); };
+    div.appendChild(handle);
+  });
+}
+
+//// ---------- Downloads ----------
+function getCleanPreviewHTML(forWord) {
+  // Clone preview, then strip editor-only chrome (remove handles, etc.)
+  const clone = document.getElementById('preview').cloneNode(true);
+  clone.querySelectorAll('.page-break-handle').forEach(h => h.remove());
+  if (forWord) {
+    // Replace .page-break divs with Word-recognized hard breaks
+    clone.querySelectorAll('.page-break').forEach(div => {
+      const br = document.createElement('br');
+      br.setAttribute('clear', 'all');
+      br.setAttribute('style', 'mso-special-character:line-break; page-break-before:always;');
+      div.replaceWith(br);
+    });
+  }
+  return clone.innerHTML;
+}
+
+function buildExportHTML(forWord) {
+  const previewHTML = getCleanPreviewHTML(forWord);
+  const styles = `
+    body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; margin: 30px; }
+    h1 { text-align: center; font-size: 16pt; margin: 0 0 4px; }
+    h2 { font-size: 13pt; margin: 16px 0 6px; border-bottom: 1px solid #000; padding-bottom: 3px; }
+    h3 { font-size: 12pt; margin: 12px 0 4px; }
+    p { margin: 6px 0; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; font-size: 11pt; }
+    th, td { border: 1px solid #000; padding: 6px 8px; vertical-align: top; text-align: left; }
+    th { background: #e8eef7; font-weight: bold; }
+    td.center, th.center { text-align: center; }
+    ol, ul { margin: 6px 0 10px 22px; padding: 0; }
+    li { margin: 3px 0; }
+    a { color: #0a2540; text-decoration: underline; word-break: break-all; }
+    .page-break { page-break-after: always; break-after: page; height: 0; border: none; }
+  `;
+  if (forWord) {
+    return `<html xmlns:o="urn:schemas-microsoft-com:office:office"
+                 xmlns:w="urn:schemas-microsoft-com:office:word"
+                 xmlns="http://www.w3.org/TR/REC-html40">
+      <head><meta charset="utf-8"><title>Syllabus</title>
+      <xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml>
+      <style>${styles}</style></head>
+      <body>${previewHTML}</body></html>`;
+  }
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Syllabus</title>
+    <style>${styles} @page { size: A4; margin: 18mm; } @media print { body { margin: 0; } }</style>
+    </head><body>${previewHTML}</body></html>`;
+}
+
+function safeFile(name) {
+  return String(name || 'syllabus').replace(/[^a-z0-9_\-]+/gi, '_').slice(0, 80) || 'syllabus';
+}
+
+function downloadWord() {
+  if (!lastGenerated) return;
+  const html = buildExportHTML(true);
+  const blob = new Blob(['﻿', html], { type: 'application/msword' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = safeFile(lastGenerated.inputs.courseCode + '_' + lastGenerated.inputs.courseName) + '.doc';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function downloadPDF() {
+  if (!lastGenerated) return;
+  const html = buildExportHTML(false);
+  const w = window.open('', '_blank');
+  if (!w) { showError('Pop-up blocked. Please allow pop-ups to download as PDF.'); return; }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  w.onload = () => { setTimeout(() => { w.focus(); w.print(); }, 250); };
+}
+
+//// ---------- Init ----------
+updateKeyTag();
+document.getElementById('settingsModal').addEventListener('click', (e) => {
+  if (e.target.id === 'settingsModal') closeSettings();
+});
+</script>
+</body>
+</html>
